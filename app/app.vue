@@ -1,11 +1,12 @@
 <script setup lang="ts">
-const message = ref('')
+const transcript = ref('')
+const isListening = ref(false)
 const reply = ref('')
 const loading = ref(false)
 
-async function sendMessage() {
-  if (!message.value.trim()) return
+let recognition: any = null
 
+async function sendToGemini(message: string) {
   loading.value = true
   reply.value = ''
 
@@ -13,36 +14,87 @@ async function sendMessage() {
     const response = await $fetch<{ reply: string }>('/api/gemini-test', {
       method: 'POST',
       body: {
-        message: message.value
+        message
       }
     })
 
     reply.value = response.reply
+    speak(response.reply)
   } catch (error) {
-    console.error(error)
+    console.error('Gemini error:', error)
     reply.value = 'Something went wrong.'
   } finally {
     loading.value = false
   }
+}
+
+function startListening() {
+  const SpeechRecognition =
+    (window as any).SpeechRecognition || 
+    (window as any).webkitSpeechRecognition
+
+  if (!SpeechRecognition) {
+    alert('Speech recognition is not supported in this browser.')
+    return
+  }
+
+  recognition = new SpeechRecognition()
+
+  recognition.lang = 'en-US'
+  recognition.continuous = false
+  recognition.interimResults = false
+
+  recognition.onstart = () => {
+    isListening.value = true
+  }
+
+  recognition.onresult = (event: any) => {
+    const text = event.results[0][0].transcript
+
+    transcript.value = text
+
+    sendToGemini(text)
+  }
+
+  recognition.onerror = (event: any) => {
+    console.error('Speech recognition error:', event.error)
+  }
+
+  recognition.onend = () => {
+    isListening.value = false
+  }
+
+  recognition.start()
+}
+
+function speak(text: string) {
+  const utterance = new SpeechSynthesisUtterance(text)
+
+  utterance.lang = 'en-US'
+  utterance.rate = 0.9
+
+  window.speechSynthesis.speak(utterance)
 }
 </script>
 
 <template>
   <main>
     <h1>Fluentsil</h1>
+
     <p>Fluent in English, easily with Sinhala.</p>
 
-    <input
-      v-model="message"
-      placeholder="Say something in English..."
-    />
-
-    <button @click="sendMessage" :disabled="loading">
-      {{ loading ? 'Thinking...' : 'Send' }}
+    <button @click="startListening" :disabled="isListening">
+      {{ isListening ? 'Listening...' : '🎙️ Start Speaking' }}
     </button>
 
-    <p v-if="reply">
-      <strong>Fluentsil:</strong> {{ reply }}
-    </p>
+    <div v-if="loading">
+      <strong>Fluentsil:</strong> Thinking...
+    </div>
+
+    <div v-if="reply">
+      <strong>Fluentsil:</strong>
+
+      <p>{{ reply }}</p>
+    </div>
   </main>
 </template>
