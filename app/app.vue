@@ -3,6 +3,7 @@ const transcript = ref('')
 const isListening = ref(false)
 const reply = ref('')
 const loading = ref(false)
+const waitingForRetry = ref(false)
 
 let recognition: any = null
 
@@ -14,11 +15,24 @@ async function sendToGemini(message: string) {
     const response = await $fetch<{ reply: string }>('/api/gemini-test', {
       method: 'POST',
       body: {
-        message
+        message,
+        isRetry: waitingForRetry.value
       }
     })
 
     reply.value = response.reply
+
+    const lowerReply = response.reply.toLowerCase()
+
+    if (
+      lowerReply.includes('try again') ||
+      lowerReply.includes('say the corrected sentence again') ||
+      lowerReply.includes('now you try')
+    ) {
+      waitingForRetry.value = true
+    } else {
+      waitingForRetry.value = false
+    }
     speak(response.reply)
   } catch (error) {
     console.error('Gemini error:', error)
@@ -95,6 +109,10 @@ function speak(text: string) {
       <strong>Fluentsil:</strong>
 
       <p>{{ reply }}</p>
+    </div>
+
+    <div v-if="waitingForRetry">
+      🎤 Your turn! Repeat the corrected sentence.
     </div>
   </main>
 </template>
