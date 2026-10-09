@@ -4,6 +4,9 @@ const isListening = ref(false)
 const reply = ref('')
 const loading = ref(false)
 const waitingForRetry = ref(false)
+const conversationHistory = ref<
+  { role: 'user' | 'assistant'; content: string }[]
+>([])
 
 let recognition: any = null
 
@@ -16,11 +19,23 @@ async function sendToGemini(message: string) {
       method: 'POST',
       body: {
         message,
-        isRetry: waitingForRetry.value
+        isRetry: waitingForRetry.value,
+        conversationHistory: conversationHistory.value
       }
     })
 
     reply.value = response.reply
+
+    conversationHistory.value.push(
+      {
+        role: 'user',
+        content: message
+      },
+      {
+        role: 'assistant',
+        content: response.reply
+      }
+    )
 
     const lowerReply = response.reply.toLowerCase()
 
