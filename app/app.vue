@@ -7,6 +7,46 @@ const waitingForRetry = ref(false)
 const conversationHistory = ref<
   { role: 'user' | 'assistant'; content: string }[]
 >([])
+const selectedTopic = ref('daily-routine')
+const selectedLevel = ref('beginner')
+
+const topics = [
+  {
+    id: 'daily-routine',
+    name: 'My Daily Routine',
+    prompt: 'Talk about your usual daily routine, morning activities, work, meals, and evening activities.'
+  },
+  {
+    id: 'food',
+    name: 'Food & Cooking',
+    prompt: 'Talk about your favorite foods, cooking, meals, ingredients, and eating habits.'
+  },
+  {
+    id: 'travel',
+    name: 'Travel',
+    prompt: 'Talk about places you have visited, places you want to visit, and travel experiences.'
+  },
+  {
+    id: 'work',
+    name: 'Work & Career',
+    prompt: 'Talk about your work, career, skills, workplace experiences, and future career goals.'
+  }
+]
+
+const levels = [
+  {
+    id: 'beginner',
+    name: 'Beginner'
+  },
+  {
+    id: 'intermediate',
+    name: 'Intermediate'
+  },
+  {
+    id: 'advanced',
+    name: 'Advanced'
+  }
+]
 
 let recognition: any = null
 
@@ -20,7 +60,9 @@ async function sendToGemini(message: string) {
       body: {
         message,
         isRetry: waitingForRetry.value,
-        conversationHistory: conversationHistory.value
+        conversationHistory: conversationHistory.value,
+        topic: selectedTopic.value,
+        level: selectedLevel.value
       }
     })
 
@@ -111,6 +153,34 @@ function speak(text: string) {
     <h1>Fluentsil</h1>
 
     <p>Fluent in English, easily with Sinhala.</p>
+
+    <div>
+      <label>Practice Topic</label>
+
+      <select v-model="selectedTopic">
+        <option
+          v-for="topic in topics"
+          :key="topic.id"
+          :value="topic.id"
+        >
+          {{ topic.name }}
+        </option>
+      </select>
+    </div>
+
+    <div>
+      <label>Level</label>
+
+      <select v-model="selectedLevel">
+        <option
+          v-for="level in levels"
+          :key="level.id"
+          :value="level.id"
+        >
+          {{ level.name }}
+        </option>
+      </select>
+    </div>
 
     <button @click="startListening" :disabled="isListening">
       {{ isListening ? 'Listening...' : '🎙️ Start Speaking' }}
