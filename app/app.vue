@@ -99,6 +99,8 @@ function endSession() {
 }
 
 async function sendToGemini(message: string) {
+  if (!sessionActive.value) return
+  
   loading.value = true
   reply.value = ''
 
@@ -148,6 +150,9 @@ async function sendToGemini(message: string) {
 }
 
 function startListening() {
+  if (!sessionActive.value) {
+    return
+  }
   const SpeechRecognition =
     (window as any).SpeechRecognition || 
     (window as any).webkitSpeechRecognition
@@ -251,7 +256,7 @@ function speak(text: string) {
       </select>
     </div>
 
-    <button @click="startListening" :disabled="isListening">
+    <button @click="startListening" :disabled="isListening || !sessionActive">
       {{ isListening ? 'Listening...' : '🎙️ Start Speaking' }}
     </button>
 
