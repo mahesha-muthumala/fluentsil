@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { ref, computed } from 'vue'
+
 const transcript = ref('')
 const isListening = ref(false)
 const reply = ref('')
@@ -9,6 +11,10 @@ const conversationHistory = ref<
 >([])
 const selectedTopic = ref('daily-routine')
 const selectedLevel = ref('beginner')
+const sessionDuration = 5 * 60
+const timeRemaining = ref(sessionDuration)
+const sessionActive = ref(false)
+const sessionFinished = ref(false)
 
 const topics = [
   {
@@ -49,6 +55,48 @@ const levels = [
 ]
 
 let recognition: any = null
+
+const formattedTime = computed(() => {
+  const minutes = Math.floor(timeRemaining.value / 60)
+  const seconds = timeRemaining.value % 60
+
+  return `${minutes}:${String(seconds).padStart(2, '0')}`
+})
+
+let timerInterval: ReturnType<typeof setInterval> | null = null
+
+function startSession() {
+  if (timerInterval) clearInterval(timerInterval)
+
+  timeRemaining.value = sessionDuration
+  sessionFinished.value = false
+  sessionActive.value = true
+
+  timerInterval = setInterval(() => {
+    if (timeRemaining.value > 0) {
+      timeRemaining.value--
+    } else {
+      endSession()
+    }
+  }, 1000)
+}
+
+function endSession() {
+  if (timerInterval) {
+    clearInterval(timerInterval)
+    timerInterval = null
+  }
+
+  sessionActive.value = false
+  sessionFinished.value = true
+  isListening.value = false
+
+  if (recognition) {
+    recognition.stop()
+  }
+
+  window.speechSynthesis?.cancel()
+}
 
 async function sendToGemini(message: string) {
   loading.value = true
