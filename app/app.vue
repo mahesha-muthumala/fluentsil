@@ -202,6 +202,27 @@ function speak(text: string) {
 
     <p>Fluent in English, easily with Sinhala.</p>
 
+    <div class="session-timer">
+      <p>Today's English Practice</p>
+
+      <h2>{{ formattedTime }}</h2>
+
+      <button
+        v-if="!sessionActive && !sessionFinished"
+        @click="startSession"
+      >
+        Start 5-Minute Practice
+      </button>
+
+      <p v-if="sessionFinished">
+        🎉 Great work! Your practice session is complete.
+      </p>
+
+      <button v-if="sessionFinished" @click="startSession">
+        Practice Again
+      </button>
+    </div>
+
     <div>
       <label>Practice Topic</label>
 
