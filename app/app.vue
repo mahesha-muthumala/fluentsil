@@ -15,6 +15,9 @@ const sessionDuration = 5 * 60
 const timeRemaining = ref(sessionDuration)
 const sessionActive = ref(false)
 const sessionFinished = ref(false)
+const sentencesPractised = ref(0)
+const correctionsReceived = ref(0)
+const correctionsMastered = ref(0)
 
 const topics = [
   {
@@ -71,6 +74,9 @@ function startSession() {
   timeRemaining.value = sessionDuration
   sessionFinished.value = false
   sessionActive.value = true
+  sentencesPractised.value = 0
+  correctionsReceived.value = 0
+  correctionsMastered.value = 0
 
   timerInterval = setInterval(() => {
     if (timeRemaining.value > 0) {
@@ -103,6 +109,7 @@ async function sendToGemini(message: string) {
   
   loading.value = true
   reply.value = ''
+  const wasRetry = waitingForRetry.value
 
   try {
     const response = await $fetch<{ reply: string }>('/api/gemini-test', {
@@ -118,6 +125,8 @@ async function sendToGemini(message: string) {
 
     reply.value = response.reply
 
+    sentencesPractised.value++
+
     conversationHistory.value.push(
       {
         role: 'user',
@@ -128,6 +137,21 @@ async function sendToGemini(message: string) {
         content: response.reply
       }
     )
+
+    if (!wasRetry && response.reply.toLowerCase().includes('try again')) {
+      correctionsReceived.value++
+    }
+
+    if (
+      wasRetry &&
+      (
+        response.reply.toLowerCase().includes('perfect') ||
+        response.reply.toLowerCase().includes('that\'s correct') ||
+        response.reply.toLowerCase().includes('got it right')
+      )
+    ) {
+      correctionsMastered.value++
+    }
 
     const lowerReply = response.reply.toLowerCase()
 
