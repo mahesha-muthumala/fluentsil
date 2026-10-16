@@ -252,6 +252,29 @@ function speak(text: string) {
       </button>
     </div>
 
+    <div v-if="sessionFinished" class="session-summary">
+      <h2>🎉 Practice Complete!</h2>
+
+      <p>Great job spending time on your English today.</p>
+
+      <div>
+        <strong>{{ sentencesPractised }}</strong>
+        <p>Speaking attempts</p>
+      </div>
+
+      <div>
+        <strong>{{ correctionsReceived }}</strong>
+        <p>Corrections received</p>
+      </div>
+
+      <div>
+        <strong>{{ correctionsMastered }}</strong>
+        <p>Corrections mastered</p>
+      </div>
+
+      <p>Every practice session is a step forward!</p>
+    </div>
+
     <div>
       <label>Practice Topic</label>
 
