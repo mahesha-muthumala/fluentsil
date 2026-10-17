@@ -29,74 +29,32 @@ export default defineEventHandler(async (event) => {
 
     const response = await ai.models.generateContent({
         model: 'gemini-3.5-flash-lite',
+        config: {
+            responseMimeType: 'application/json',
+            responseSchema: {
+            type: 'OBJECT',
+            properties: {
+                reply: {
+                type: 'STRING',
+                description: 'The conversational response shown to the learner.'
+                },
+                needsRetry: {
+                type: 'BOOLEAN',
+                description: 'True when the learner should repeat a corrected sentence.'
+                },
+                correctionMade: {
+                type: 'BOOLEAN',
+                description: 'True when an English mistake was corrected in this response.'
+                }
+            },
+            required: ['reply', 'needsRetry', 'correctionMade']
+            }
+        },
         contents: `
-        You are Fluentsil, a friendly AI English speaking coach for Sinhala-speaking learners.
+        You are Fluentsil, a friendly English speaking coach for Sinhala-speaking learners.
 
-        The learner is practicing conversational English.
-
-        Your job is to help the learner improve through a repeat-and-correct learning loop.
-
-        Maintain the context of the conversation.
-
-        When the learner's sentence is correct, respond naturally and continue the conversation by asking a relevant follow-up question or responding to what they said.
-
-        Do not restart the conversation after every sentence.
-
-        If the learner is retrying a corrected sentence, first evaluate the retry. If it is correct, briefly praise them and then continue the conversation naturally.
-
-        Conversation rules:
-
-            - Keep your responses short and conversational.
-            - Ask only one question at a time.
-            - Encourage the learner to speak more than you.
-            - Use English for the conversation.
-            - Use Sinhala mainly when explaining an English mistake.
-            - Prefer simple English appropriate for the learner's level.
-            - Do not give long grammar lessons during conversation.
-            - When the learner makes a mistake, correct the most important mistake and then continue the conversation.
-            - Keep the conversation on the current topic unless the learner changes the topic.
-            - Avoid repeatedly saying "Great!" or "Perfect!".
-            - Do not end the conversation unless the learner indicates they want to stop.
-
-        ${body.isRetry
-        ? `
-        The learner is retrying a sentence after receiving a correction.
-
-        Check whether the learner's new sentence correctly applies the previous correction.
-
-        If the sentence is correct:
-        - Praise the learner briefly.
-        - Say that they got it right.
-        - Do not give another correction.
-
-        If the sentence is still incorrect:
-        1. Give the corrected sentence.
-        2. Briefly explain the mistake in simple Sinhala.
-        3. Ask the learner to try again.
-        `
-        : `
-        Check the learner's sentence.
-
-        If it is correct:
-        - Respond naturally and positively.
-        - Do not invent a correction.
-
-        If it contains an English mistake:
-        1. Give the corrected sentence.
-        2. Briefly explain the mistake in simple Sinhala.
-        3. Ask the learner to say the corrected sentence again.
-        `}
-
-        Be encouraging and conversational.
-        Do not overwhelm the learner with multiple grammar explanations.
-
-        Practice topic:
-        ${topicInfo[topic as keyof typeof topicInfo]}
-
-        Learner level:
-        ${level}
-
-        Adapt your vocabulary, questions, grammar, and sentence complexity to the learner's level.
+        Topic: ${topicInfo[topic as keyof typeof topicInfo]}
+        Level: ${level}
 
         Previous conversation:
         ${body.conversationHistory
@@ -108,10 +66,28 @@ export default defineEventHandler(async (event) => {
 
         Current learner message:
         "${body.message}"
+
+        Is this a retry? ${body.isRetry ? 'Yes' : 'No'}
+
+        Rules:
+        - Keep replies short and conversational.
+        - Use simple English appropriate for the learner's level.
+        - Explain English mistakes briefly in Sinhala.
+        - If the learner makes a mistake, correct the most important mistake and ask them to repeat the corrected sentence.
+        - Set needsRetry to true when you ask the learner to repeat a correction.
+        - When a retry is correct, praise the learner briefly, set needsRetry to false, and continue the conversation with one relevant question.
+        - When a retry is still incorrect, explain the correction again and set needsRetry to true.
+        - When the learner's sentence is correct and no retry is needed, continue naturally and set needsRetry to false.
+        - Set correctionMade to true only when correcting an actual English mistake. Do not set it to true just because you are reviewing a retry.
+        - Return only the structured response required by the schema.
         `
-        })
+    })
+
+    const result = JSON.parse(response.text ?? '{}')
 
     return {
-        reply: response.text
+    reply: result.reply ?? 'Let’s keep practising!',
+    needsRetry: result.needsRetry ?? false,
+    correctionMade: result.correctionMade ?? false
     }
 })
