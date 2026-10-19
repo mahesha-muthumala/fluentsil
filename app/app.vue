@@ -1,6 +1,12 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 
+type GeminiResponse = {
+  reply: string
+  needsRetry: boolean
+  correctionMade: boolean
+}
+
 const transcript = ref('')
 const isListening = ref(false)
 const reply = ref('')
@@ -112,7 +118,7 @@ async function sendToGemini(message: string) {
   const wasRetry = waitingForRetry.value
 
   try {
-    const response = await $fetch<{ reply: string }>('/api/gemini-test', {
+    const response = await $fetch<GeminiResponse>('/api/gemini-test', {
       method: 'POST',
       body: {
         message,
@@ -122,8 +128,6 @@ async function sendToGemini(message: string) {
         level: selectedLevel.value
       }
     })
-
-    reply.value = response.reply
 
     sentencesPractised.value++
 
@@ -138,32 +142,17 @@ async function sendToGemini(message: string) {
       }
     )
 
-    if (!wasRetry && response.reply.toLowerCase().includes('try again')) {
+    reply.value = response.reply
+
+    if (!wasRetry && response.correctionMade) {
       correctionsReceived.value++
     }
 
-    if (
-      wasRetry &&
-      (
-        response.reply.toLowerCase().includes('perfect') ||
-        response.reply.toLowerCase().includes('that\'s correct') ||
-        response.reply.toLowerCase().includes('got it right')
-      )
-    ) {
+    if (wasRetry && !response.needsRetry) {
       correctionsMastered.value++
     }
 
-    const lowerReply = response.reply.toLowerCase()
-
-    if (
-      lowerReply.includes('try again') ||
-      lowerReply.includes('say the corrected sentence again') ||
-      lowerReply.includes('now you try')
-    ) {
-      waitingForRetry.value = true
-    } else {
-      waitingForRetry.value = false
-    }
+    waitingForRetry.value = response.needsRetry
     speak(response.reply)
   } catch (error) {
     console.error('Gemini error:', error)
