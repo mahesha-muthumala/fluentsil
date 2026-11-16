@@ -35,19 +35,38 @@ export default defineEventHandler(async (event) => {
             type: 'OBJECT',
             properties: {
                 reply: {
-                type: 'STRING',
-                description: 'The conversational response shown to the learner.'
+                    type: 'STRING',
+                    description: 'The conversational response shown to the learner.'
                 },
                 needsRetry: {
-                type: 'BOOLEAN',
-                description: 'True when the learner should repeat a corrected sentence.'
+                    type: 'BOOLEAN',
+                    description: 'True when the learner should repeat a corrected sentence.'
                 },
                 correctionMade: {
-                type: 'BOOLEAN',
-                description: 'True when an English mistake was corrected in this response.'
+                    type: 'BOOLEAN',
+                    description: 'True when an English mistake was corrected in this response.'
+                },
+                mistakeType: {
+                    type: 'STRING',
+                    enum: [
+                        'past_tense',
+                        'subject_verb_agreement',
+                        'articles',
+                        'prepositions',
+                        'word_order',
+                        'vocabulary',
+                        'pluralization',
+                        'other',
+                        'none'
+                    ],
+                    description: 'The category of the English mistake. Use none if there is no mistake.'
+                },
+                mistakeExample: {
+                    type: 'STRING',
+                    description: 'A short description of the incorrect and corrected phrase. Return an empty string if there is no mistake.'
                 }
             },
-            required: ['reply', 'needsRetry', 'correctionMade']
+            required: ['reply', 'needsRetry', 'correctionMade', 'mistakeType', 'mistakeExample']
             }
         },
         contents: `
@@ -80,14 +99,26 @@ export default defineEventHandler(async (event) => {
         - When the learner's sentence is correct and no retry is needed, continue naturally and set needsRetry to false.
         - Set correctionMade to true only when correcting an actual English mistake. Do not set it to true just because you are reviewing a retry.
         - Return only the structured response required by the schema.
+
+        Mistake identification:
+        - Identify the main grammar or vocabulary mistake made by the learner.
+        - Use the most appropriate mistakeType from the provided categories.
+        - If there is no actual English mistake, use "none".
+        - If correctionMade is false, mistakeType must be "none".
+        - mistakeExample should contain a short description with the incorrect and corrected phrase.
+        - Do not classify a correct retry as a new mistake.
+        - If mistakeType is "none", mistakeExample must be an empty string.
+        - If correctionMade is false, mistakeType must be "none" and mistakeExample must be an empty string.
         `
     })
 
     const result = JSON.parse(response.text ?? '{}')
 
     return {
-    reply: result.reply ?? 'Let’s keep practising!',
-    needsRetry: result.needsRetry ?? false,
-    correctionMade: result.correctionMade ?? false
+        reply: result.reply ?? 'Let’s keep practising!',
+        needsRetry: result.needsRetry ?? false,
+        correctionMade: result.correctionMade ?? false,
+        mistakeType: result.mistakeType ?? 'none',
+        mistakeExample: result.mistakeExample ?? ''
     }
 })

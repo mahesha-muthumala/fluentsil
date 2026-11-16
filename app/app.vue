@@ -5,6 +5,8 @@ type GeminiResponse = {
   reply: string
   needsRetry: boolean
   correctionMade: boolean
+  mistakeType: string
+  mistakeExample: string
 }
 
 const transcript = ref('')
@@ -17,7 +19,7 @@ const conversationHistory = ref<
 >([])
 const selectedTopic = ref('daily-routine')
 const selectedLevel = ref('beginner')
-const sessionDuration = 5 * 60
+const sessionDuration = 1 * 60
 const timeRemaining = ref(sessionDuration)
 const sessionActive = ref(false)
 const sessionFinished = ref(false)
@@ -83,6 +85,10 @@ function startSession() {
   sentencesPractised.value = 0
   correctionsReceived.value = 0
   correctionsMastered.value = 0
+  conversationHistory.value = []
+  waitingForRetry.value = false
+  transcript.value = ''
+  reply.value = ''
 
   timerInterval = setInterval(() => {
     if (timeRemaining.value > 0) {
