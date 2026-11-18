@@ -7,6 +7,8 @@ type GeminiResponse = {
   correctionMade: boolean
   mistakeType: string
   mistakeExample: string
+  incorrectPhrase: string
+  correctedPhrase: string
 }
 
 const transcript = ref('')

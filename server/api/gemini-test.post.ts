@@ -64,9 +64,17 @@ export default defineEventHandler(async (event) => {
                 mistakeExample: {
                     type: 'STRING',
                     description: 'A short description of the incorrect and corrected phrase. Return an empty string if there is no mistake.'
+                },
+                incorrectPhrase: {
+                    type: 'STRING',
+                    description: 'The exact incorrect phrase from the learner.'
+                },
+                correctedPhrase: {
+                    type: 'STRING',
+                    description: 'The corrected version of that phrase.'
                 }
             },
-            required: ['reply', 'needsRetry', 'correctionMade', 'mistakeType', 'mistakeExample']
+            required: ['reply', 'needsRetry', 'correctionMade', 'mistakeType', 'mistakeExample', 'incorrectPhrase', 'correctedPhrase']
             }
         },
         contents: `
@@ -109,6 +117,13 @@ export default defineEventHandler(async (event) => {
         - Do not classify a correct retry as a new mistake.
         - If mistakeType is "none", mistakeExample must be an empty string.
         - If correctionMade is false, mistakeType must be "none" and mistakeExample must be an empty string.
+
+        Mistake phrase identification:
+        - When correcting a mistake, identify the exact incorrect phrase from the learner's sentence.
+        - Provide its grammatically correct replacement.
+        - Return both phrases as short strings.
+        - If there is no new mistake, return empty strings for incorrectPhrase and correctedPhrase.
+        - Do not classify a retry as a new mistake.
         `
     })
 
@@ -119,6 +134,8 @@ export default defineEventHandler(async (event) => {
         needsRetry: result.needsRetry ?? false,
         correctionMade: result.correctionMade ?? false,
         mistakeType: result.mistakeType ?? 'none',
-        mistakeExample: result.mistakeExample ?? ''
+        mistakeExample: result.mistakeExample ?? '',
+        incorrectPhrase: result.incorrectPhrase ?? '',
+        correctedPhrase: result.correctedPhrase ?? ''
     }
 })
