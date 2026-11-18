@@ -1,5 +1,11 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
+import type {
+  LearningData,
+  MistakeRecord,
+  MistakeType,
+  PracticeSession
+} from '../types/learning'
 
 type GeminiResponse = {
   reply: string
@@ -67,6 +73,15 @@ const levels = [
   }
 ]
 
+const learningData = ref<LearningData>({
+  mistakes: [],
+  sessions: []
+})
+
+const sessionStartedAt = ref('')
+
+const STORAGE_KEY = 'fluentsil-learning-data-v1'
+
 let recognition: any = null
 
 const formattedTime = computed(() => {
@@ -77,6 +92,107 @@ const formattedTime = computed(() => {
 })
 
 let timerInterval: ReturnType<typeof setInterval> | null = null
+
+const totalMistakes = computed(
+  () => learningData.value.mistakes.length
+)
+
+const totalSessions = computed(
+  () => learningData.value.sessions.length
+)
+
+const mistakeStats = computed(() => {
+  const stats: Record<string, number> = {}
+
+  learningData.value.mistakes.forEach((mistake) => {
+    stats[mistake.type] = (stats[mistake.type] || 0) + 1
+  })
+
+  return stats
+})
+
+const mostCommonMistake = computed(() => {
+  const entries = Object.entries(mistakeStats.value)
+
+  if (entries.length === 0) {
+    return 'No mistakes yet'
+  }
+
+  entries.sort((a, b) => b[1] - a[1])
+
+  const firstEntry = entries[0]
+
+  if (!firstEntry) {
+    return 'No mistakes yet'
+  }
+
+  const type = firstEntry[0]
+
+  return type.replaceAll('_', ' ')
+})
+
+function loadLearningData() {
+  try {
+    const savedData = localStorage.getItem(STORAGE_KEY)
+
+    if (savedData) {
+      const parsed = JSON.parse(savedData)
+
+      learningData.value = {
+        mistakes: Array.isArray(parsed.mistakes)
+          ? parsed.mistakes
+          : [],
+        sessions: Array.isArray(parsed.sessions)
+          ? parsed.sessions
+          : []
+      }
+    }
+  } catch (error) {
+    console.error('Could not load learning data:', error)
+  }
+}
+
+function saveLearningData() {
+  try {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify(learningData.value)
+    )
+  } catch (error) {
+    console.error('Could not save learning data:', error)
+  }
+}
+
+onMounted(() => {
+  loadLearningData()
+})
+
+function recordMistake(
+  message: string,
+  response: GeminiResponse
+) {
+  if (
+    !response.correctionMade ||
+    response.mistakeType === 'none'
+  ) {
+    return
+  }
+
+  const mistake: MistakeRecord = {
+    id: crypto.randomUUID(),
+    type: response.mistakeType as MistakeType,
+    example: response.mistakeExample,
+    incorrectPhrase: response.incorrectPhrase,
+    correctedPhrase: response.correctedPhrase,
+    originalSentence: message,
+    date: new Date().toISOString(),
+    topic: selectedTopic.value
+  }
+
+  learningData.value.mistakes.push(mistake)
+
+  saveLearningData()
+}
 
 function startSession() {
   if (timerInterval) clearInterval(timerInterval)
@@ -92,6 +208,13 @@ function startSession() {
   transcript.value = ''
   reply.value = ''
 
+  sessionStartedAt.value = new Date().toISOString()
+
+  conversationHistory.value = []
+  waitingForRetry.value = false
+  transcript.value = ''
+  reply.value = ''
+
   timerInterval = setInterval(() => {
     if (timeRemaining.value > 0) {
       timeRemaining.value--
@@ -102,10 +225,14 @@ function startSession() {
 }
 
 function endSession() {
+  if (!sessionActive.value) return
+
   if (timerInterval) {
     clearInterval(timerInterval)
     timerInterval = null
   }
+
+  savePracticeSession()
 
   sessionActive.value = false
   sessionFinished.value = true
@@ -154,6 +281,7 @@ async function sendToGemini(message: string) {
 
     if (!wasRetry && response.correctionMade) {
       correctionsReceived.value++
+      recordMistake(message, response)
     }
 
     if (wasRetry && !response.needsRetry) {
@@ -219,6 +347,26 @@ function speak(text: string) {
   utterance.rate = 0.9
 
   window.speechSynthesis.speak(utterance)
+}
+
+function savePracticeSession() {
+  if (!sessionStartedAt.value) return
+
+  const session: PracticeSession = {
+    id: crypto.randomUUID(),
+    startedAt: sessionStartedAt.value,
+    endedAt: new Date().toISOString(),
+    topic: selectedTopic.value,
+    level: selectedLevel.value,
+    speakingAttempts: sentencesPractised.value,
+    correctionsReceived: correctionsReceived.value,
+    correctionsMastered: correctionsMastered.value
+  }
+
+  learningData.value.sessions.push(session)
+
+  saveLearningData()
+  sessionStartedAt.value = ''
 }
 </script>
 
