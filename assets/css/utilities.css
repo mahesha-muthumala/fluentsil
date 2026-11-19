@@ -1,0 +1,37 @@
+@layer components {
+  .stat-card {
+    @apply rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md;
+  }
+
+  .stat-icon {
+    @apply flex h-10 w-10 items-center justify-center rounded-xl text-lg;
+  }
+
+  .section-heading {
+    @apply text-xl font-bold tracking-tight text-slate-900;
+  }
+
+  .section-description {
+    @apply mt-1 text-sm text-slate-500;
+  }
+
+  .dashboard-card {
+    @apply rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6;
+  }
+
+  .form-select {
+    @apply w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 outline-none transition focus:border-indigo-400 focus:ring-4 focus:ring-indigo-50 disabled:bg-slate-100;
+  }
+
+  .primary-button {
+    @apply inline-flex min-h-12 items-center justify-center gap-3 rounded-xl bg-indigo-600 px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .secondary-button {
+    @apply inline-flex min-h-12 items-center justify-center rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50;
+  }
+
+  .empty-state {
+    @apply flex min-h-52 flex-col items-center justify-center rounded-xl bg-slate-50 px-5 text-center;
+  }
+}
