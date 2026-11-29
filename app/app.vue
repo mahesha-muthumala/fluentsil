@@ -27,7 +27,7 @@ const conversationHistory = ref<
 >([])
 const selectedTopic = ref('daily-routine')
 const selectedLevel = ref('beginner')
-const sessionDuration = 1 * 60
+const sessionDuration = 5 * 60
 const timeRemaining = ref(sessionDuration)
 const sessionActive = ref(false)
 const sessionFinished = ref(false)
