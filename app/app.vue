@@ -253,7 +253,7 @@ async function sendToGemini(message: string) {
   const wasRetry = waitingForRetry.value
 
   try {
-    const response = await $fetch<GeminiResponse>('/api/gemini-test', {
+    const response = await $fetch<GeminiResponse>('/api/chat', {
       method: 'POST',
       body: {
         message,
