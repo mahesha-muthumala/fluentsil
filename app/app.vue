@@ -9,6 +9,7 @@ import type {
 
 type GeminiResponse = {
   reply: string
+  sinhalaExplanation: string
   needsRetry: boolean
   correctionMade: boolean
   mistakeType: string
@@ -20,6 +21,7 @@ type GeminiResponse = {
 const transcript = ref('')
 const isListening = ref(false)
 const reply = ref('')
+const sinhalaExplanation = ref('')
 const loading = ref(false)
 const waitingForRetry = ref(false)
 const conversationHistory = ref<
@@ -247,9 +249,11 @@ function endSession() {
 
 async function sendToGemini(message: string) {
   if (!sessionActive.value) return
-  
+
   loading.value = true
   reply.value = ''
+  sinhalaExplanation.value = ''
+
   const wasRetry = waitingForRetry.value
 
   try {
@@ -257,7 +261,7 @@ async function sendToGemini(message: string) {
       method: 'POST',
       body: {
         message,
-        isRetry: waitingForRetry.value,
+        isRetry: wasRetry,
         conversationHistory: conversationHistory.value,
         topic: selectedTopic.value,
         level: selectedLevel.value
@@ -278,6 +282,7 @@ async function sendToGemini(message: string) {
     )
 
     reply.value = response.reply
+    sinhalaExplanation.value = response.sinhalaExplanation || ''
 
     if (!wasRetry && response.correctionMade) {
       correctionsReceived.value++
@@ -289,10 +294,13 @@ async function sendToGemini(message: string) {
     }
 
     waitingForRetry.value = response.needsRetry
+
+    // Only the English response is spoken.
     speak(response.reply)
+
   } catch (error) {
     console.error('Gemini error:', error)
-    reply.value = 'Something went wrong.'
+    reply.value = 'Something went wrong. Please try again.'
   } finally {
     loading.value = false
   }
@@ -644,6 +652,16 @@ function savePracticeSession() {
                           <p class="text-xs font-semibold uppercase text-indigo-700">Your AI coach</p>
                         </div>
                         <p class="whitespace-pre-wrap text-sm leading-7 text-slate-700">{{ reply }}</p>
+                      </div>
+
+                      <div v-if="sinhalaExplanation" class="mt-4 rounded-xl border border-emerald-100 bg-emerald-50 p-4">
+                        <p class="mb-2 text-sm font-semibold text-emerald-800">
+                          සිංහලෙන් පැහැදිලි කිරීම
+                        </p>
+
+                        <p class="text-sm leading-7 text-slate-700">
+                          {{ sinhalaExplanation }}
+                        </p>
                       </div>
 
                       <div v-if="waitingForRetry" class="rounded-xl border border-amber-200 bg-amber-50 p-3">
